@@ -5,14 +5,207 @@
 
 #include <bx/heap.h>
 #include <bx/allocators.h>
-#include <bx/mutex.h>
-#include <bx/os.h>
-#include <bx/sharedspanallocator.h>
-#include <bx/threadspanallocator.h>
-#include <bx/timer.h>
+#if !BX_CONFIG_HEAP_CRT_ONLY
+#	include <bx/mutex.h>
+#	include <bx/os.h>
+#	include <bx/sharedspanallocator.h>
+#	include <bx/threadspanallocator.h>
+#	include <bx/timer.h>
+#else
+#	include <stdlib.h>
+#endif // !BX_CONFIG_HEAP_CRT_ONLY
 
 namespace bx
 {
+#if BX_CONFIG_HEAP_CRT_ONLY
+	namespace
+	{
+		struct CrtHeapHeader
+		{
+			void*  raw;
+			size_t size;
+			size_t align;
+		};
+
+		size_t normalizeCrtAlignment(size_t _alignment)
+		{
+			const size_t minAlign = BX_ARCH_64BIT ? 16 : 8;
+			if (_alignment <= minAlign)
+			{
+				return minAlign;
+			}
+
+			size_t aligned = minAlign;
+			while (aligned < _alignment && aligned <= (SIZE_MAX >> 1) )
+			{
+				aligned <<= 1;
+			}
+
+			return aligned;
+		}
+
+		void* crtHeapAlloc(size_t _size, size_t _alignment)
+		{
+			const size_t size = max<size_t>(1, _size);
+			const size_t a    = normalizeCrtAlignment(_alignment);
+			const size_t pad  = sizeof(CrtHeapHeader) + (a - 1);
+			if (size > SIZE_MAX - pad)
+			{
+				return NULL;
+			}
+
+			void* raw = ::malloc(size + pad);
+			if (NULL == raw)
+			{
+				return NULL;
+			}
+
+			const uintptr_t aligned = alignUp(uintptr_t(raw) + sizeof(CrtHeapHeader), a);
+			CrtHeapHeader* hdr = reinterpret_cast<CrtHeapHeader*>(aligned) - 1;
+			hdr->raw   = raw;
+			hdr->size  = _size;
+			hdr->align = a;
+			return reinterpret_cast<void*>(aligned);
+		}
+
+		void crtHeapFree(void* _ptr)
+		{
+			if (NULL == _ptr)
+			{
+				return;
+			}
+
+			CrtHeapHeader* hdr = reinterpret_cast<CrtHeapHeader*>(_ptr) - 1;
+			::free(hdr->raw);
+		}
+
+		void* crtHeapRealloc(void* _ptr, size_t _size, size_t _alignment)
+		{
+			if (0 == _size)
+			{
+				crtHeapFree(_ptr);
+				return NULL;
+			}
+
+			if (NULL == _ptr)
+			{
+				return crtHeapAlloc(_size, _alignment);
+			}
+
+			CrtHeapHeader* hdr = reinterpret_cast<CrtHeapHeader*>(_ptr) - 1;
+			const size_t a = max(hdr->align, normalizeCrtAlignment(_alignment) );
+			if (_size <= hdr->size && a <= hdr->align)
+			{
+				hdr->size = _size;
+				return _ptr;
+			}
+
+			void* next = crtHeapAlloc(_size, a);
+			if (NULL == next)
+			{
+				return NULL;
+			}
+
+			memCopy(next, _ptr, min(hdr->size, _size) );
+			::free(hdr->raw);
+			return next;
+		}
+
+		struct CrtOnlyHeapAllocatorI final : public AllocatorI
+		{
+			void* realloc(void* _ptr, size_t _size, size_t _align, const char* _filePath, uint32_t _line) override
+			{
+				BX_UNUSED(_filePath, _line);
+				return crtHeapRealloc(_ptr, _size, _align);
+			}
+		};
+
+		struct CrtOnlyHeapState
+		{
+			CrtOnlyHeapState()
+			{
+				setAllocatorPermanent(&crt);
+			}
+
+			CrtAllocator          crt;
+			CrtOnlyHeapAllocatorI crtI;
+		};
+
+		CrtOnlyHeapState& getCrtHeapState()
+		{
+			alignas(CrtOnlyHeapState) static uint8_t s_storage[sizeof(CrtOnlyHeapState)];
+			static CrtOnlyHeapState* s_state = BX_PLACEMENT_NEW(s_storage, CrtOnlyHeapState);
+			return *s_state;
+		}
+	} // namespace
+
+	void* internal::heapAlignedAlloc(size_t _size, size_t _alignment, const Location& _location)
+	{
+		BX_UNUSED(_location);
+		return crtHeapAlloc(_size, _alignment);
+	}
+
+	void* internal::heapRealloc(void* _ptr, size_t _size, const Location& _location)
+	{
+		BX_UNUSED(_location);
+		return crtHeapRealloc(_ptr, _size, 0);
+	}
+
+	void internal::heapFree(void* _ptr, const Location& _location)
+	{
+		BX_UNUSED(_location);
+		crtHeapFree(_ptr);
+	}
+
+	size_t usableSize(const void* _ptr)
+	{
+		if (NULL == _ptr)
+		{
+			return 0;
+		}
+
+		const CrtHeapHeader* hdr = reinterpret_cast<const CrtHeapHeader*>(_ptr) - 1;
+		return hdr->size;
+	}
+
+	void setHeap(Heap::Enum _heap)
+	{
+		BX_UNUSED(_heap);
+	}
+
+	void setHeapUpstream(AllocatorBlkI* _allocator)
+	{
+		BX_UNUSED(_allocator);
+	}
+
+	AllocatorBlkI* getHeapAllocator()
+	{
+		return &getCrtHeapState().crt;
+	}
+
+	AllocatorHandle getHeapAllocatorHandle()
+	{
+		return getCrtHeapState().crt.getHandle();
+	}
+
+	AllocatorI* getHeapAllocatorI()
+	{
+		return &getCrtHeapState().crtI;
+	}
+
+	HeapStats getHeapStats()
+	{
+		return {};
+	}
+
+	void heapThreadTrim()
+	{
+	}
+
+	void heapThreadRelease()
+	{
+	}
+#else
 	namespace
 	{
 		using LargeT = MutexAllocatorT<SystemArenaAllocatorT<> >;
@@ -747,5 +940,6 @@ namespace bx
 			s_front.shared->threadRelease();
 		}
 	}
+#endif // BX_CONFIG_HEAP_CRT_ONLY
 
 } // namespace bx

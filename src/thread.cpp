@@ -259,7 +259,7 @@ namespace bx
 			{
 				RaiseException(0x406d1388
 					, 0
-					, sizeof(tn)/4
+					, sizeof(tn)/sizeof(ULONG_PTR)
 					, reinterpret_cast<ULONG_PTR*>(&tn)
 					);
 			}

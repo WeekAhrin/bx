@@ -794,7 +794,7 @@ namespace bx
 	static constexpr uint32_t kWidth   = 80;
 	static constexpr uint32_t kWidthPc = 16;
 
-#if BX_PLATFORM_LINUX || BX_PLATFORM_OSX || BX_PLATFORM_WINDOWS
+#if BX_CONFIG_CALLSTACK_RESOLVE && (BX_PLATFORM_LINUX || BX_PLATFORM_OSX || BX_PLATFORM_WINDOWS)
 	static constexpr uint32_t kResolveBatch       = 2048;
 	static constexpr uint32_t kResolvePerRun      = BX_PLATFORM_WINDOWS ? 1024 : 2048;
 	static constexpr uint32_t kResolveMaxModules  = 64;
@@ -1560,7 +1560,7 @@ namespace bx
 		return 0;
 	}
 
-#endif // BX_PLATFORM_LINUX || BX_PLATFORM_OSX || BX_PLATFORM_WINDOWS
+#endif // BX_CONFIG_CALLSTACK_RESOLVE && (BX_PLATFORM_LINUX || BX_PLATFORM_OSX || BX_PLATFORM_WINDOWS)
 
 	struct WriteCallstack
 	{

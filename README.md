@@ -1,6 +1,8 @@
 bx
 ==
 
+> **Reflet Fork (`reflet` branch):** Custom `bx` fork maintained for [Reflet](https://github.com/reflet-cpp/reflet) and [reflet-buildtools](https://github.com/reflet-cpp/reflet-buildtools). See [docs/reflet.md](docs/reflet.md) for details.
+
 Base X-platform library.
 
 [![GitHub Actions](https://github.com/bkaradzic/bx/actions/workflows/main.yml/badge.svg)](https://github.com/bkaradzic/bx/actions)

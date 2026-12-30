@@ -152,4 +152,14 @@ static_assert(2 <= BX_CONFIG_MAX_ALLOCATOR_HANDLES && BX_CONFIG_MAX_ALLOCATOR_HA
 #	define BX_CONFIG_STRING_BUILDER_PRINTF_CAPACITY 256
 #endif // BX_CONFIG_STRING_BUILDER_PRINTF_CAPACITY
 
+/// When set to 1, bx::Heap only compiles CrtAllocator (omitting TLSF/ThreadSpan/SharedSpan/LargeAllocator).
+#ifndef BX_CONFIG_HEAP_CRT_ONLY
+#	define BX_CONFIG_HEAP_CRT_ONLY 0
+#endif // BX_CONFIG_HEAP_CRT_ONLY
+
+/// When set to 0, bx::resolveCallstack is stubbed out (omitting addr2line/dladdr/ProcessReader/Scanner/FilePath).
+#ifndef BX_CONFIG_CALLSTACK_RESOLVE
+#	define BX_CONFIG_CALLSTACK_RESOLVE 1
+#endif // BX_CONFIG_CALLSTACK_RESOLVE
+
 #endif // BX_CONFIG_H_HEADER_GUARD
