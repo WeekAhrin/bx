@@ -1,4 +1,4 @@
-# Reflet Custom `bx` Fork
+# Custom `bx` Fork
 
 This branch (`reflet`) is the dedicated `bx` fork maintained for the [Reflet](https://github.com/reflet-cpp/reflet) 2D UI and vector graphics engine and [reflet-buildtools](https://github.com/reflet-cpp/reflet-buildtools). It replaces the former patch series in `forma/third_party/patches/bx/`.
 

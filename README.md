@@ -1,7 +1,7 @@
 bx
 ==
 
-> **Reflet Fork (`reflet` branch):** Custom `bx` fork maintained for [Reflet](https://github.com/reflet-cpp/reflet) and [reflet-buildtools](https://github.com/reflet-cpp/reflet-buildtools). See [docs/reflet.md](docs/reflet.md) for details.
+> **Custom Fork (`reflet` branch):** Engine-agnostic `bx` fork with CRT-only heap, callstack stripping, and Windows thread-naming fix. See [docs/custom-features.md](docs/custom-features.md) for details.
 
 Base X-platform library.
 
